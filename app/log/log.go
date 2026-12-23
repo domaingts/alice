@@ -73,11 +73,6 @@ func (g *Instance) initErrorLogger() error {
 	return nil
 }
 
-// Type implements common.HasType.
-func (*Instance) Type() any {
-	return (*Instance)(nil)
-}
-
 func (g *Instance) startInternal() error {
 	g.Lock()
 	defer g.Unlock()
@@ -251,10 +246,4 @@ func (m *MaskedMsgWrapper) String() string {
 	})
 
 	return maskedMsg
-}
-
-func init() {
-	common.Must(common.RegisterConfig((*Config)(nil), func(ctx context.Context, config any) (any, error) {
-		return New(ctx, config.(*Config))
-	}))
 }

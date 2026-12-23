@@ -9,7 +9,7 @@ import (
 )
 
 // Channel is an implementation of stats.Channel.
-type Channel struct {
+type ChannelImpl struct {
 	channel     chan channelMessage
 	subscribers []chan any
 
@@ -24,8 +24,8 @@ type Channel struct {
 }
 
 // NewChannel creates an instance of Statistics Channel.
-func NewChannel(config *ChannelConfig) *Channel {
-	return &Channel{
+func NewChannel(config *ChannelConfig) *ChannelImpl {
+	return &ChannelImpl{
 		channel:    make(chan channelMessage, config.BufferSize),
 		subsLimit:  int(config.SubscriberLimit),
 		bufferSize: int(config.BufferSize),
@@ -34,14 +34,14 @@ func NewChannel(config *ChannelConfig) *Channel {
 }
 
 // Subscribers implements stats.Channel.
-func (c *Channel) Subscribers() []chan any {
+func (c *ChannelImpl) Subscribers() []chan any {
 	c.access.RLock()
 	defer c.access.RUnlock()
 	return c.subscribers
 }
 
 // Subscribe implements stats.Channel.
-func (c *Channel) Subscribe() (chan any, error) {
+func (c *ChannelImpl) Subscribe() (chan any, error) {
 	c.access.Lock()
 	defer c.access.Unlock()
 	if c.subsLimit > 0 && len(c.subscribers) >= c.subsLimit {
@@ -53,7 +53,7 @@ func (c *Channel) Subscribe() (chan any, error) {
 }
 
 // Unsubscribe implements stats.Channel.
-func (c *Channel) Unsubscribe(subscriber chan any) error {
+func (c *ChannelImpl) Unsubscribe(subscriber chan any) error {
 	c.access.Lock()
 	defer c.access.Unlock()
 	for i, s := range c.subscribers {
@@ -69,7 +69,7 @@ func (c *Channel) Unsubscribe(subscriber chan any) error {
 }
 
 // Publish implements stats.Channel.
-func (c *Channel) Publish(ctx context.Context, msg any) {
+func (c *ChannelImpl) Publish(ctx context.Context, msg any) {
 	select { // Early exit if channel closed
 	case <-c.closed:
 		return
@@ -84,7 +84,7 @@ func (c *Channel) Publish(ctx context.Context, msg any) {
 }
 
 // Running returns whether the channel is running.
-func (c *Channel) Running() bool {
+func (c *ChannelImpl) Running() bool {
 	select {
 	case <-c.closed: // Channel closed
 	default: // Channel running or not initialized
@@ -96,7 +96,7 @@ func (c *Channel) Running() bool {
 }
 
 // Start implements common.Runnable.
-func (c *Channel) Start() error {
+func (c *ChannelImpl) Start() error {
 	c.access.Lock()
 	defer c.access.Unlock()
 	if !c.Running() {
@@ -126,7 +126,7 @@ func (c *Channel) Start() error {
 }
 
 // Close implements common.Closable.
-func (c *Channel) Close() error {
+func (c *ChannelImpl) Close() error {
 	c.access.Lock()
 	defer c.access.Unlock()
 	if c.Running() {
